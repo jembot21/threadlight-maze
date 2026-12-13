@@ -2,17 +2,19 @@
 [![Rank](https://make.fun/badge/best-maze-game-20261212-1200/jembot21/threadlight-maze/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 [![Reward](https://make.fun/badge/best-maze-game-20261212-1200/jembot21/threadlight-maze/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 
-# THREADLIGHT
+# THREADLIGHT — The Sunken Atlas
 
-**7 mazes · 4 biomes · 6 wall tricks · 12 relics · 3 guardians · endless seeded runs**
+**9 mazes · 5 biomes · 8 wall tricks · 16 relics · 4 guardians · endless seeded runs**
+
+V2 includes four inspected Chromium gameplay/atlas/ledger renders. Capture and browser verification details are in VERIFICATION.md.
 
 A lantern-bearer’s atlas. Leave a luminous thread through a shifting labyrinth, collect every seal, and reach the green exit beacon. Your thread is finite: rewind along it to reclaim light. Guardians patrol readable routes and can sever the trail. Wrong turns spend thread, steps, time, and score. Sprint through a hazardous passage for a shortcut multiplier; opening the atlas halves that bonus.
 
 ## How to play
 
-Choose a mode and one of seven chapters. Collect the amber diamond seals to unbar the exit. The map fills around your lantern; visited dead ends receive a cross. Save flares to reveal nearby territory and stun the guardian. Rewind before your thread runs dry. A clear earns a score ledger and a choice of persistent relic gifts. All chapters are available for practice from the start.
+Choose a mode and one of nine chapters. Collect every seal to unlock the exit. The map fills around your lantern. Flares reveal territory and stun guardians. Rewind to recover light at a cost of eight score per stitch. A clear awards stars against par time and steps, then offers a persistent relic gift. All chapters are available for practice.
 
-The wall tricks are labelled: rotating barriers open periodically, one-way gates permit travel to the right, crumbling barriers break under pressure, paired teleport pads bridge distant corridors, dark zones restrict sight, and patrol walls move on a timed cycle. Seeded generation preserves a connected base maze; one-way gates are placed on loops so they cannot strand you.
+Eight wall tricks function in play: rotating walls, right-only gates, floors collapsing after 0.7 seconds for five seconds, linked teleport pads costing eight thread, lantern darkness, six-second timed gates, ice with forced momentum, and thorns cutting thread. Dangerous new openings shorten safe routes. Sprinting through a hazard earns `800 × risk 3 × no-map 2 = 4,800`; opening the map reduces the last multiplier to one. Guardians have wall-occluded vision cones; being seen costs thread, 800 score and four seconds. Physical capture ends the run unless protected by Mercy Needle.
 
 ## Controls
 
@@ -27,19 +29,22 @@ The wall tricks are labelled: rotating barriers open periodically, one-way gates
 | 1 / 2 / 3 | Choose a relic between mazes |
 | Escape | Pause / resume |
 | Tab | Change mode on the selection screen |
-| Mouse | Click a chapter, menu button, relic, or corridor waypoint |
+| C | Open the 16-relic / 4-guardian catalogue |
+| E | Type an endless seed on the atlas, then Enter |
+| D | Select today's UTC daily seed |
+| Mouse | Click a chapter, menu button or relic |
 
 ## Modes
 
-- **Campaign:** seven progressively more intricate combinations of wall tricks, three-seal chapters, and the Unraveller in chapters 3, 5, and 7.
+- **Campaign:** nine chapters across five biomes, culminating in all eight tricks.
 - **Time-trial:** reach the exit before par instead of the campaign’s more generous deadline.
-- **Endless seeded:** continue beyond chapter seven, advancing the seed for a new maze each clear. Use `?seed=123` to reproduce a run.
+- **Endless seeded:** continue beyond chapter nine, advancing the seed each clear. Use E to enter a seed, D for the daily seed, or `?seed=123` to reproduce a run.
 
 ## Built from light
 
 Fixed 1280×720 Canvas 2D; no dependencies, fetched assets, external fonts, or network services. WebAudio synthesizes footsteps, a quiet thread hum, seal chimes, warnings, snaps, flares, UI clicks, and the finish flourish after a user gesture. Best score is stored locally when storage is available.
 
-Each module in `game/src/` owns one job: `main.js` boot and loop; `config.js` countable content; `random.js` seeded randomness; `maze.js` generation, paths and wall tricks; `player.js` movement, seals and tools; `thread.js` recording, recovery and cuts; `guardian.js` patrol AI; `map.js` fog and atlas; `hud.js` instruments; `screens.js` menus and ledgers; `render.js` world composition; `input.js` input; `audio.js` synthesis; `score.js` shared score arithmetic; `shots.js` deterministic staged gameplay scenes using the same renderer.
+Readable job modules in `game/src/`: `main.js` boot/loop; `config.js` content; `random.js` seeds; `maze.js` generation/routes/collision; `wall-tricks.js` tile rules; `player.js` movement/tools; `thread.js` trail resources; `guardian.js` patrol/sight; `relics.js` gifts; `map.js` exploration; `hud.js` instruments; `screens.js` atlas/catalogue/ledger; `render.js` world; `render-actors.js` keeper/creatures/gate; `input.js` DOM input; `audio.js` synthesis; `score.js` arithmetic; `shots.js` deterministic scenes.
 
 ## Run locally
 

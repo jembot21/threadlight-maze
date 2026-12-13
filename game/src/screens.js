@@ -1,23 +1,108 @@
-import {MAZES,BIOMES,RELICS,TRICKS,COUNTS} from './config.js';
-import {text,panel,footer,time,ink,muted,mint,gold,red} from './hud.js';
-import {mapPercent,drawThreadedMap} from './map.js';
-export function button(c,label,x,y,w=240){panel(c,x,y,w,44,'#23443f');text(c,label,x+17,y+29,19,mint);}
-export function drawSelect(c,s){text(c,'THREADLIGHT',36,69,61,ink,'Georgia');text(c,'LEAVE A LIGHT. FIND YOUR WAY BACK.',40,100,18,mint);text(c,'A LANTERN-BEARER’S ATLAS',841,57,22,gold);text(c,`SEED ${s.seed} / BEST ${s.best.toLocaleString()}`,841,88,18,muted);
- ['CAMPAIGN','TIME-TRIAL','ENDLESS SEEDED'].forEach((m,i)=>{panel(c,38+i*398,123,382,45,s.mode===['campaign','time-trial','endless'][i]?'#33564c':'#102830');text(c,m,58+i*398,152,21,s.mode===['campaign','time-trial','endless'][i]?mint:muted);});
- for(let i=0;i<7;i++){const m=MAZES[i],x=38+(i%4)*302,y=188+Math.floor(i/4)*137;panel(c,x,y,286,120,i===s.selection?'#284441':'#102830');text(c,String(i+1).padStart(2,'0'),x+15,y+36,30,i===s.selection?mint:gold);text(c,m.name,x+15,y+65,20,ink,'Georgia');text(c,`${BIOMES[m.biome].name}  /  ${time(m.par)}`,x+15,y+89,13,muted);text(c,m.guardian===2?'◈ THE UNRAVELLER':m.tricks.length?TRICKS[m.tricks[0]]:'THE THREAD BEGINS',x+15,y+110,13,m.guardian===2?red:mint);}
- panel(c,944,325,286,120,'#1b3536');text(c,'ENTER THE MAZE →',961,365,24,mint);text(c,'Choose any chapter to explore.',960,395,13,ink);text(c,'7 mazes. One unbroken thread.',960,421,13,muted);
- text(c,`THE RELIQUARY   /   RELICS ${s.owned.length}/12`,38,482,25,gold);text(c,'PASSIVE GIFTS • CHOOSE ONE AFTER EACH CLEAR',680,479,16,muted);
- RELICS.forEach((r,i)=>{const x=38+(i%6)*200,y=497+Math.floor(i/6)*68;panel(c,x,y,186,58,s.owned.includes(i)?'#29443d':'#102830');text(c,r.icon,x+9,y+24,19,s.owned.includes(i)?mint:muted);text(c,r.name,x+38,y+23,15,ink,'Georgia');text(c,r.desc.length>25?r.desc.slice(0,24)+'…':r.desc,x+9,y+46,11,muted);});footer(c);
+// Atlas, catalogue, gift selection and the score ledger are separate game screens.
+import { MAZES, BIOMES, RELICS, GUARDIANS } from './config.js';
+import { text, panel, footer, time, ink, muted } from './hud.js';
+import { mapPercent, drawThreadedMap } from './map.js';
+
+export function button(c, label, x, y, width = 240) {
+  panel(c, x, y, width, 44, '#32483e');
+  text(c, label, x + 17, y + 30, 22, '#f5e5ba');
 }
-export function drawLedger(c,s){const win=s.phase==='win';c.fillStyle='#07141bce';c.fillRect(0,105,1280,552);
- panel(c,28,190,441,389,'#10272df5');text(c,win?'THE THREAD HELD':'WHERE LIGHT WAS LOST',49,228,27,win?mint:red,'Georgia');text(c,`SEED ${s.seed} / ROUTE ARCHIVE`,49,253,16,muted);drawThreadedMap(c,s,49,277,400,265);text(c,win?'▣ EXIT REACHED / EVERY SEAL FOUND':'R RETRY / EVERY TURN TEACHES',49,560,17,gold);
- panel(c,493,126,735,510,'#10272df5');text(c,win?'MAZE CLEARED':'THE LIGHT WENT OUT',521,177,39,win?ink:red,'Georgia');text(c,win?`${s.config.name.toUpperCase()} / RUN LEDGER`:s.reason,522,209,17,gold);let y=246;
- const rows=[['TIME / PAR',`${time(s.time,true)} / ${time(s.config.par)}`],['STEPS / PAR',`${s.steps} / ${s.config.steps}`],['ATLAS / SEALS',`${mapPercent(s)}% / ${s.seals} OF ${s.config.seals}`],['RELICS FOUND',`${s.owned.length}/12  •  CHOOSE YOUR NEXT GIFT`]];
- for(const [a,b]of rows){text(c,a,523,y,17,muted);text(c,b,758,y,18,ink);y+=32;}
- c.strokeStyle='#44615e';c.beginPath();c.moveTo(521,365);c.lineTo(1196,365);c.stroke();
- const L=s.ledger;
- text(c,`SEALS          ${L.seals.toLocaleString()} = ${s.seals} × ${s.has('score')?'2,500':'2,000'}`,523,394,18,gold);text(c,`SHORTCUT       ${L.shortcut.toLocaleString()} = RISK ×3 × ${s.mapUsed?'MAP ×1':'NO-MAP ×2'}`,523,422,18,mint);text(c,`TIME BONUS     ${L.time.toLocaleString()} = UNDER PAR ×50`,523,450,18,ink);text(c,`EXIT           ${L.exit.toLocaleString()} / THE THREAD HOLDS`,523,478,18,ink);text(c,`CARRY ${Math.floor(L.carried).toLocaleString()}  /  COSTS −${Math.ceil(L.cost).toLocaleString()}`,523,502,14,muted);text(c,`TOTAL ${Math.floor(s.score).toLocaleString()}`,523,540,32,gold);
- const rank=s.time<s.config.par&&s.steps<s.config.steps?'S':s.time<s.config.par?'A':'B';panel(c,1064,470,125,81,'#2b443c');text(c,win?rank:'C',1102,520,49,gold,'Georgia');text(c,win?'★ ★ ★':'★',1082,542,15,gold);
- button(c,win?'NEXT MAZE  [ENTER]':'RETRY  [ENTER]',521,571,316);button(c,'REPLAY  [R]',855,571,338);text(c,win?'ROUTE COMPLETE / LIGHT RECLAIMED':'A WRONG TURN IS A LESSON. TRY AGAIN.',42,633,19,mint);
+
+function heading(c, title, subtitle) {
+  c.fillStyle = '#efdfb9'; c.fillRect(0, 0, 1280, 720);
+  text(c, 'THREADLIGHT', 35, 57, 49, ink, 'Georgia');
+  text(c, 'THE SUNKEN ATLAS', 435, 54, 31, muted, 'Georgia');
+  text(c, title, 37, 107, 29);
+  text(c, subtitle, 640, 104, 21, muted);
 }
-export function drawRelics(c,s){c.fillStyle='#07141be8';c.fillRect(0,106,1280,550);text(c,s.level===6&&s.mode!=='endless'?'SEVEN LIGHTHOUSES LIT':'TAKE A LITTLE LIGHT WITH YOU',96,192,39,gold,'Georgia');text(c,'Choose one relic. Its passive gift stays for the rest of this run.',96,229,19,ink);s.offers.forEach((id,i)=>{const r=RELICS[id],x=96+i*365;panel(c,x,274,337,239,'#1a3639');text(c,r.icon,x+25,326,39,mint);text(c,r.name,x+25,377,30,ink,'Georgia');text(c,r.desc,x+25,422,16,gold);button(c,`CHOOSE [${i+1}]`,x+23,448,290);});text(c,'Every maze is generated from your seed. Every thread is your own.',96,574,20,muted);}
+
+export function drawSelect(c, s) {
+  heading(c, 'NINE PLACES TO LOSE YOUR WAY', '9 MAZES / 5 BIOMES / PAR + STAR RANKS');
+  ['CAMPAIGN', 'TIME-TRIAL', 'ENDLESS SEED'].forEach((name, i) => {
+    const active = s.mode === ['campaign', 'time-trial', 'endless'][i];
+    panel(c, 35 + i * 302, 127, 284, 40, active ? '#32483e' : '#e1cda6');
+    text(c, name, 49 + i * 302, 154, 22, active ? '#f5e5ba' : ink);
+  });
+  button(c, 'C / 16 RELICS', 949, 126, 295);
+  MAZES.forEach((maze, i) => {
+    const x = 35 + i % 3 * 406, y = 185 + Math.floor(i / 3) * 133;
+    panel(c, x, y, 389, 119, i === s.selection ? '#f8e9c9' : '#e3d0aa');
+    c.fillStyle = BIOMES[maze.biome].wall; c.fillRect(x + 8, y + 8, 57, 103);
+    text(c, String(i + 1).padStart(2, '0'), x + 15, y + 50, 33, '#fff0cc');
+    text(c, maze.name, x + 78, y + 34, 24, ink, 'Georgia');
+    text(c, BIOMES[maze.biome].name, x + 78, y + 59, 17, muted);
+    text(c, `PAR ${time(maze.par)}  /  ${maze.seals} SEALS`, x + 78, y + 83, 20);
+    const stars = s.stars?.[i] || 0;
+    text(c, `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}  ${maze.tricks.length} WALL ${maze.tricks.length === 1 ? 'TRICK' : 'TRICKS'}`, x + 78, y + 107, 18, muted);
+  });
+  text(c, `SEED ${s.seed}  /  E: ENTER SEED   D: DAILY   ENTER: PLAY   C: CATALOGUE`, 35, 620, 22);
+  if (s.enteringSeed) { panel(c, 290, 282, 700, 155); text(c, 'TYPE A SEED, THEN ENTER', 320, 330, 30); text(c, s.seedEntry || '_', 320, 390, 38); }
+  footer(c);
+}
+
+export function drawCatalogue(c, s) {
+  heading(c, '16 RELICS / EVERY GIFT CHANGES THE RUN', '');
+  text(c, 'C / ESC: ATLAS', 1010, 54, 22, muted);
+  RELICS.forEach((relic, i) => {
+    const x = 35 + i % 4 * 307, y = 130 + Math.floor(i / 4) * 91;
+    panel(c, x, y, 290, 79);
+    text(c, relic.icon, x + 12, y + 33, 29, muted);
+    text(c, relic.name, x + 58, y + 29, 22, ink, 'Georgia');
+    text(c, relic.desc, x + 14, y + 59, 19);
+  });
+  text(c, '4 GUARDIANS / LEARN THE PATROL. STAY OUT OF THE CONE.', 35, 529, 25);
+  GUARDIANS.forEach((g, i) => {
+    const x = 35 + i * 307;
+    panel(c, x, 546, 290, 85);
+    text(c, g.name, x + 12, 578, 22);
+    text(c, g.desc, x + 12, 608, 18, muted);
+  });
+  footer(c);
+}
+
+export function drawLedger(c, s) {
+  const win = s.phase === 'win', L = s.ledger;
+  c.fillStyle = '#181a30d9'; c.fillRect(0, 126, 1280, 532);
+  panel(c, 30, 154, 438, 463);
+  text(c, 'YOUR THREAD, ARCHIVED', 51, 194, 28, ink, 'Georgia');
+  text(c, `SEED ${s.seed} / ${s.config.name}`, 51, 225, 20, muted);
+  drawThreadedMap(c, s, 54, 254, 388, 265);
+  text(c, `${mapPercent(s)}% MAPPED  /  ${s.owned.length} RELICS`, 51, 554, 25);
+  text(c, 'Every wrong turn left a mark.', 51, 590, 20, muted);
+  panel(c, 490, 151, 758, 484);
+  text(c, win ? 'MAZE CLEARED' : 'THE THREAD SNAPPED', 516, 202, 44, ink, 'Georgia');
+  text(c, win ? 'THE SUNKEN ATLAS / VICTORY LEDGER' : s.reason, 517, 234, 22, muted);
+  text(c, `TIME ${time(s.time, true)} / PAR ${time(s.config.par)}`, 517, 274, 26);
+  text(c, `STEPS ${s.steps}   MAP ${mapPercent(s)}%   RELICS ${s.owned.length}/16`, 517, 310, 24);
+  const rows = [
+    [`SEALS ${s.seals} × ${s.has('score') ? '2,500' : '2,000'}`, L.seals],
+    [`SHORTCUT 800 × RISK 3 × ${s.mapUsed ? 'MAP 1' : 'NO-MAP 2'}`, L.shortcut],
+    ['TIME SAVED × 50', L.time],
+    ['EXIT / LIGHT RECLAIMED', L.exit],
+    ['CARRY + SURVEY − COSTS', L.carried + (L.survey || 0) - L.cost],
+  ];
+  rows.forEach(([label, amount], i) => {
+    text(c, label, 517, 353 + i * 31, 20, muted);
+    text(c, Math.round(amount).toLocaleString(), 1100, 353 + i * 31, 23);
+  });
+  text(c, `TOTAL ${Math.floor(s.score).toLocaleString()}`, 517, 540, 40);
+  panel(c, 1049, 494, 170, 63, '#32483e');
+  text(c, win ? `${s.rank || 'A'}  ${'★'.repeat(s.starRank || 2)}` : 'LOST', 1070, 539, 31, '#ffe0a0');
+  button(c, win ? 'NEXT MAZE [ENTER]' : 'RETRY [ENTER]', 516, 576, 350);
+  button(c, 'REPLAY [R]', 884, 576, 337);
+}
+
+export function drawRelics(c, s) {
+  c.fillStyle = '#202034e8'; c.fillRect(0, 126, 1280, 532);
+  panel(c, 70, 170, 1140, 435);
+  text(c, 'TAKE A LITTLE LIGHT WITH YOU', 97, 223, 40, ink, 'Georgia');
+  text(c, 'Choose a passive gift. It stays with you in the next maze.', 97, 260, 25);
+  s.offers.forEach((id, i) => {
+    const relic = RELICS[id], x = 96 + i * 365;
+    panel(c, x, 290, 337, 239, '#dfc89f');
+    text(c, relic.icon, x + 24, 339, 39, muted);
+    text(c, relic.name, x + 24, 387, 30, ink, 'Georgia');
+    text(c, relic.desc, x + 24, 427, 22);
+    button(c, `CHOOSE [${i + 1}]`, x + 23, 462, 290);
+  });
+}

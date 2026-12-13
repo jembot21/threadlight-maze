@@ -1,34 +1,168 @@
-import {BIOMES,CELL,CY,OX,OY,COLS,ROWS,TRICKS} from './config.js';
-import {text,panel,drawHUD,ink,mint,gold,red} from './hud.js';
-import {drawMap,mapPercent} from './map.js';
-import {drawSelect,drawLedger,drawRelics} from './screens.js';
-export const px=p=>OX+(p.x+.5)*CELL,py=p=>OY+(p.y+.5)*CY;
-function glow(c,x,y,r,color){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
-export function drawWorld(c,s){const b=BIOMES[s.config.biome];c.fillStyle=b.floor;c.fillRect(OX,OY,COLS*CELL,ROWS*CY);c.save();c.beginPath();c.rect(OX,OY,COLS*CELL,536);c.clip();
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const X=OX+x*CELL,Y=OY+y*CY;if(s.maze.cells[y][x]){c.fillStyle='#091a20';c.fillRect(X,Y+5,CELL,CY);c.fillStyle=b.wall;c.fillRect(X+2,Y+2,CELL-4,CY-5);c.fillStyle=b.edge;c.fillRect(X+3,Y+2,CELL-6,3);c.fillStyle='#ffffff0b';c.fillRect(X+5,Y+6,CELL-10,5);c.fillStyle='#17292c';c.fillRect(X+CELL-5,Y+5,3,CY-7);if((x*3+y*7)%5===0){c.strokeStyle='#263b39';c.beginPath();c.moveTo(X+12,Y+4);c.lineTo(X+15,Y+16);c.lineTo(X+9,Y+23);c.stroke();}}else{c.fillStyle='#ffffff07';c.fillRect(X+17,Y+17,3,3);if(s.config.biome===2){c.strokeStyle='#8adcf017';c.beginPath();c.moveTo(X+4,Y+28);c.lineTo(X+31,Y+28);c.stroke();}}}
- const g=s.guardian;c.save();c.strokeStyle='#f9857855';c.lineWidth=2;c.setLineDash([4,9]);c.beginPath();g.route.forEach((p,i)=>i?c.lineTo(px(p),py(p)):c.moveTo(px(p),py(p)));if(g.pattern==='loop')c.closePath();c.stroke();c.restore();
- for(const t of s.maze.tricks){const x=px(t),y=py(t);c.save();c.translate(x,y);c.strokeStyle=t.type===3?'#af99ff':gold;c.lineWidth=4;if(t.type===0){c.rotate(s.time*.5);c.strokeRect(-14,-4,28,8);}else if(t.type===3){c.beginPath();c.ellipse(0,0,13,7,0,0,7);c.stroke();}else if(t.type===1){text(c,'›',-10,10,32,gold);}else if(t.type===5){c.translate(Math.sin(s.time)*7,0);c.strokeRect(-5,-15,10,30);}else if(t.type===2&&!t.broken){c.setLineDash([4,3]);c.strokeRect(-13,-13,26,26);}c.restore();}
- c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle='#60fbd528';c.lineWidth=15;c.shadowBlur=14;c.shadowColor=mint;const trail=()=>{c.beginPath();s.thread.forEach((p,i)=>i&&!p.jump?c.lineTo(px(p),py(p)):c.moveTo(px(p),py(p)));c.stroke();};trail();c.lineWidth=5;c.strokeStyle=mint;trail();c.shadowBlur=0;c.lineWidth=1.5;c.strokeStyle='#edffe1';trail();c.restore();
- for(let i=0;i<s.thread.length;i+=5){const p=s.thread[i];c.fillStyle='#d8ffe3';c.beginPath();c.arc(px(p),py(p),2,0,7);c.fill();}
- for(const k of s.deadEnds){const [x,y]=k.split(',').map(Number);text(c,'×',px({x,y})-7,py({x,y})+6,23,red);}
- for(const p of s.maze.seals){if(p.taken)continue;glow(c,px(p),py(p),42,'#ffbe4e48');c.save();c.translate(px(p),py(p));c.rotate(Math.PI/4);c.fillStyle=gold;c.fillRect(-8,-8,16,16);c.strokeStyle='#fff4c6';c.strokeRect(-11,-11,22,22);c.restore();}
- const e=s.maze.exit;glow(c,px(e),py(e),90,'#c1ff8560');c.strokeStyle='#d3ffad';c.lineWidth=3;c.strokeRect(px(e)-15,py(e)-15,30,30);text(c,'↑',px(e)-9,py(e)+8,27,'#d3ffad');
- glow(c,px(g),py(g),45,'#ff70623f');c.fillStyle=red;c.beginPath();c.moveTo(px(g),py(g)-17);c.lineTo(px(g)+15,py(g)+9);c.lineTo(px(g),py(g)+3);c.lineTo(px(g)-15,py(g)+9);c.closePath();c.fill();c.fillStyle='#1a2430';c.fillRect(px(g)-7,py(g)-4,4,4);c.fillRect(px(g)+3,py(g)-4,4,4);
- const p=s.player;glow(c,px(p),py(p),70,'#7afbd847');c.fillStyle='#081b24';c.beginPath();c.arc(px(p),py(p)+2,13,0,7);c.fill();c.strokeStyle=mint;c.lineWidth=3;c.stroke();c.fillStyle=ink;c.beginPath();c.arc(px(p),py(p)-4,6,0,7);c.fill();c.fillStyle=gold;c.fillRect(px(p)+9,py(p)-2,7,10);
- if(s.waypoint){c.strokeStyle=gold;c.lineWidth=2;c.beginPath();c.arc(px(s.waypoint),py(s.waypoint),13,0,7);c.stroke();text(c,'⌖',px(s.waypoint)-6,py(s.waypoint)+6,20,gold);}
- if(s.config.biome===1||s.config.tricks.includes(4)){const r=(s.has('light')?230:160)+(s.flare>0?190:0),shade=c.createRadialGradient(px(p),py(p),35,px(p),py(p),r);shade.addColorStop(0,'#080e1800');shade.addColorStop(1,'#060b15f5');c.fillStyle=shade;c.fillRect(OX,OY,874,570);}
- // Exit caption remains a navigation beacon even in darkness.
- const ex=Math.min(710,px(e)-170);panel(c,ex,py(e)-47,225,28,'#142e2a');text(c,s.seals<s.config.seals?`EXIT — ${s.config.seals-s.seals} SEAL LEFT`:'EXIT — UNBARRED',ex+9,py(e)-27,16,'#d3ffad');
- c.restore();
- // Nearby hazards name the rule before the player has to commit to a route.
- const near=s.maze.tricks.find(t=>Math.hypot(t.x-s.player.x,t.y-s.player.y)<4);
- if(near){const label=TRICKS[near.type]+(s.mapOpen?' ↻':near.type===0?' ↻ / WAIT FOR THE GAP':near.type===1?' → / RIGHT ONLY':near.type===3?' / LINKED PASSAGE':' / RISK ×3');panel(c,42,170,Math.min(650,label.length*9.6+24),31,'#172c2af5');text(c,label,54,192,16,gold);}
- if(s.shot==='cover'){panel(c,704,369,176,30,'#0a242bf2');text(c,'YOU / LANTERN',714,390,17,mint);}
- panel(c,42,127,487,32,'#0a1c23ed');text(c,`WIN: SEALS + EXIT / LOSE: THREAD / TIME / CAUGHT`,52,149,16,ink);
- if(s.popupTime>0&&s.phase==='play'){panel(c,163,478,527,65,'#0b272cf2');text(c,s.popup.split(' = ')[0],182,505,26,gold);text(c,'= '+(s.popup.split(' = ')[1]||'RISK ×3 × NO-MAP ×2'),182,530,18,mint);}
- else if(s.phase==='play'){panel(c,42,613,750,28,'#0a1c23e8');text(c,s.notice,53,633,15,mint);}
+// Canvas world composition: stone, floor, trail and actors share one cell transform.
+import { BIOMES, CELL, CY, OX, OY, COLS, ROWS, TRICKS } from './config.js';
+import { text, panel, drawHUD, ink, mint, gold, red } from './hud.js';
+import { drawMap, mapPercent } from './map.js';
+import { drawSelect, drawLedger, drawRelics, drawCatalogue } from './screens.js';
+import { drawKeeper, drawGuardian, drawExit, drawSeal } from './render-actors.js';
+
+export const px = p => OX + (p.x + .5) * CELL;
+export const py = p => OY + (p.y + .5) * CY;
+
+export function glow(c, x, y, radius, color) {
+  const gradient = c.createRadialGradient(x, y, 0, x, y, radius);
+  gradient.addColorStop(0, color);
+  gradient.addColorStop(1, 'transparent');
+  c.fillStyle = gradient;
+  c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
-export function render(c,s){c.clearRect(0,0,1280,720);c.fillStyle='#091a22';c.fillRect(0,0,1280,720);if(s.phase==='select'){drawSelect(c,s);return;}drawWorld(c,s);drawHUD(c,s);
- if(s.mapOpen){panel(c,363,174,525,433,'#0b2029fa');text(c,`ATLAS / ${s.config.name.toUpperCase()}`,387,210,23,gold);text(c,`MAP ${mapPercent(s)}% / LIGHT = EXPLORED`,387,240,19,mint);drawMap(c,s,389,265,471,267,true);text(c,'M CLOSE  /  UNKNOWN TERRITORY IS DARK',387,586,15,ink);}
- if(s.phase==='win'||s.phase==='lose')drawLedger(c,s);if(s.phase==='relic')drawRelics(c,s);if(s.phase==='pause'){panel(c,365,260,550,207);text(c,'THE THREAD WAITS',414,322,35,gold);text(c,'ESC / ENTER TO RESUME',439,373,21,mint);text(c,'Q / RETURN TO THE ATLAS',439,421,18,ink);}
+
+function stone(c, s) {
+  const biome = BIOMES[s.config.biome];
+  c.fillStyle = biome.floor;
+  c.fillRect(OX, OY, CELL * COLS, CY * ROWS);
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const X = OX + x * CELL, Y = OY + y * CY;
+      if (!s.maze.cells[y][x]) {
+        c.fillStyle = (x + y) % 2 ? '#ffffff08' : '#00000010';
+        c.fillRect(X + 1, Y + 1, CELL - 2, CY - 2);
+        c.strokeStyle = '#c3c7a31c';
+        c.strokeRect(X + 5, Y + 5, CELL - 10, CY - 10);
+        if ((x + y) % 3 === 0) {
+          c.strokeStyle = '#d3cdb829';
+          c.beginPath();
+          c.moveTo(X + 17, Y + 17); c.lineTo(X + 22, Y + 12);
+          c.lineTo(X + 27, Y + 17); c.lineTo(X + 22, Y + 22);
+          c.closePath(); c.stroke();
+        }
+        continue;
+      }
+      c.save();
+      c.shadowColor = '#060812a0'; c.shadowBlur = 9; c.shadowOffsetY = 7;
+      c.fillStyle = biome.wall;
+      c.beginPath(); c.roundRect(X + 2, Y + 1, CELL - 4, CY - 3, 5); c.fill();
+      c.shadowBlur = 0; c.shadowOffsetY = 0;
+      const gradient = c.createLinearGradient(X, Y, X + 20, Y + CY);
+      gradient.addColorStop(0, biome.edge); gradient.addColorStop(.2, biome.wall);
+      gradient.addColorStop(1, '#152536');
+      c.fillStyle = gradient;
+      c.beginPath(); c.roundRect(X + 3, Y + 1, CELL - 6, CY - 5, 5); c.fill();
+      c.strokeStyle = '#d0deba55'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(X + 7, Y + 4); c.lineTo(X + CELL - 8, Y + 4); c.stroke();
+      if ((x * 3 + y * 7) % 5 === 0) {
+        c.strokeStyle = '#c2d7a150';
+        c.beginPath(); c.moveTo(X + 14, Y + 9); c.lineTo(X + 24, Y + 9);
+        c.lineTo(X + 19, Y + 15); c.lineTo(X + 24, Y + 21); c.stroke();
+      }
+      if ((x * 7 + y) % 4 === 0) {
+        c.fillStyle = s.config.biome === 4 ? '#d3e5e6' : '#87a361';
+        for (let i = 0; i < 4; i++) {
+          c.beginPath(); c.ellipse(X + 7 + i * 5, Y + 5 + i % 2 * 3, 4, 2, -.5, 0, 7); c.fill();
+        }
+      }
+      c.restore();
+    }
+  }
+}
+
+function drawTricks(c, s) {
+  for (const t of s.maze.tricks) {
+    c.save(); c.translate(px(t), py(t));
+    c.strokeStyle = t.type === 3 ? '#c5a6ff' : t.type === 7 ? '#f299b0' : gold;
+    c.fillStyle = '#182f43'; c.lineWidth = 4;
+    if (t.type === 0) {
+      c.rotate(s.time * .7 + t.phase); c.fillRect(-18, -5, 36, 10); c.strokeRect(-18, -5, 36, 10);
+    } else if (t.type === 1) {
+      text(c, '➜', -18, 10, 35, gold);
+    } else if (t.type === 2) {
+      c.setLineDash([5, 3]); c.strokeRect(-18, -12, 36, 24);
+      text(c, '!', -4, 8, 23, t.collapseUntil > s.time ? red : gold);
+    } else if (t.type === 3) {
+      c.beginPath(); c.ellipse(0, 0, 18, 10, 0, 0, 7); c.stroke();
+      c.beginPath(); c.ellipse(0, 0, 10, 5, 0, 0, 7); c.stroke();
+    } else if (t.type === 5) {
+      c.globalAlpha = s.time % 6 > 3 ? 1 : .35;
+      for (let i = -14; i <= 14; i += 9) c.strokeRect(i, -14, 3, 28);
+    } else if (t.type === 6) {
+      c.fillStyle = '#92dafa88'; c.fillRect(-21, -15, 42, 30);
+      text(c, '»', -14, 10, 30, '#effaff');
+    } else if (t.type === 7) {
+      c.beginPath(); c.moveTo(-20, 10); c.lineTo(-12, -12); c.lineTo(-3, 9);
+      c.lineTo(7, -13); c.lineTo(18, 10); c.stroke();
+    }
+    c.restore();
+  }
+}
+
+function drawTrail(c, s) {
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  const stroke = () => {
+    c.beginPath();
+    s.thread.forEach((p, i) => i && !p.jump ? c.lineTo(px(p), py(p)) : c.moveTo(px(p), py(p)));
+    c.stroke();
+  };
+  c.strokeStyle = '#f8cb5440'; c.lineWidth = 13; stroke();
+  c.shadowColor = '#ffd276'; c.shadowBlur = 13;
+  c.strokeStyle = '#ffcc6c'; c.lineWidth = 4; stroke();
+  c.shadowBlur = 0; c.strokeStyle = '#fff3ca'; c.lineWidth = 1.5; stroke();
+  for (let i = 0; i < s.thread.length; i += 3) {
+    const x = px(s.thread[i]), y = py(s.thread[i]);
+    c.fillStyle = '#fff3bf'; c.fillRect(x - 2, y - 2, 4, 4);
+    if (i % 9 === 0) { c.fillRect(x - 5, y - 1, 10, 2); c.fillRect(x - 1, y - 5, 2, 10); }
+  }
+  c.restore();
+}
+
+export function drawWorld(c, s) {
+  c.save(); c.beginPath(); c.rect(OX, OY, COLS * CELL, ROWS * CY); c.clip();
+  stone(c, s);
+  drawTricks(c, s);
+  drawTrail(c, s);
+  if (s.config.tricks.includes(4)) {
+    const radius = (s.has('light') ? 290 : 220) + (s.flare > 0 ? 190 : 0);
+    const shade = c.createRadialGradient(px(s.player), py(s.player), 35, px(s.player), py(s.player), radius);
+    shade.addColorStop(0, '#100c1c00'); shade.addColorStop(1, '#100c1cbb');
+    c.fillStyle = shade; c.fillRect(OX, OY, COLS * CELL, ROWS * CY);
+  }
+  // Signals sit over the darkness: the exit and enemies remain readable navigation anchors.
+  for (const seal of s.maze.seals) if (!seal.taken) drawSeal(c, px(seal), py(seal));
+  drawExit(c, px(s.maze.exit), py(s.maze.exit), s.seals === s.config.seals);
+  drawGuardian(c, s, px, py);
+  drawKeeper(c, px(s.player), py(s.player));
+  c.restore();
+  panel(c, 31, 121, 462, 43);
+  text(c, `${String(s.level + 1).padStart(2, '0')}  ${s.config.name.toUpperCase()}`, 44, 151, 25);
+  if (s.popupTime > 0 && s.phase === 'play') {
+    panel(c, 605, 565, 463, 79);
+    text(c, s.popup.split(' = ')[0], 623, 598, 31);
+    text(c, '= ' + s.popup.split(' = ')[1], 623, 629, 23, mutedInk);
+  }
+  if (s.phase === 'play' && !s.popupTime) {
+    const near = s.maze.tricks.find(t => Math.hypot(t.x - s.player.x, t.y - s.player.y) < 2.5);
+    panel(c, 605, 582, 463, 62);
+    text(c, near ? TRICKS[near.type] : 'KEEP THE THREAD ALIVE', 620, 608, 22);
+    text(c, near ? 'SHIFT: risk bonus / R: rewind' : 'R: recover light at a score cost', 620, 633, 19);
+  }
+}
+const mutedInk = '#766044';
+
+export function render(c, s) {
+  c.fillStyle = '#202333'; c.fillRect(0, 0, 1280, 720);
+  if (s.phase === 'select') { drawSelect(c, s); return; }
+  if (s.phase === 'catalogue') { drawCatalogue(c, s); return; }
+  drawWorld(c, s); drawHUD(c, s);
+  if (s.mapOpen) {
+    panel(c, 52, 226, 532, 344);
+    text(c, 'EXPLORER’S ATLAS', 73, 260, 30);
+    text(c, `MAP ${mapPercent(s)}%  /  M CLOSE`, 73, 289, 22);
+    drawMap(c, s, 76, 305, 478, 225, true);
+  }
+  if (s.phase === 'win' || s.phase === 'lose') drawLedger(c, s);
+  if (s.phase === 'relic') drawRelics(c, s);
+  if (s.phase === 'pause') {
+    panel(c, 365, 260, 550, 207);
+    text(c, 'THE THREAD WAITS', 410, 322, 35, ink, 'Georgia');
+    text(c, 'ESC / ENTER TO RESUME', 420, 373, 24);
+    text(c, 'Q / RETURN TO THE ATLAS', 420, 420, 21);
+  }
 }

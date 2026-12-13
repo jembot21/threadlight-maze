@@ -1,8 +1,10 @@
-// THREADLIGHT — deterministic dossier builder for a lantern-bearer's maze atlas.
+// THREADLIGHT — The Sunken Atlas. V2 deterministic offline dossier builder.
 // Copies the complete offline Canvas game and four inspected Chromium screenshot scenes,
 // then writes the source outline with the unmodified vendored make.fun library.
-// Seven seeded mazes, four biomes, six wall tricks, twelve relics, three guardians.
-// Final scenes: the Meridian Engine, Cinderwake's atlas, all chapters, and the route ledger.
+// Nine seeded mazes, five biomes, eight wall tricks, sixteen relics, four guardians.
+// Each screenshot URL is a repeatable scene from the game's own Canvas renderer.
+// Final v2 JPEGs were captured with Chromium after two capture/fix rounds,
+// then inspected individually and at cover size. See VERIFICATION.md for evidence.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
